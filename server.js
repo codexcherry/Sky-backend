@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { MondayService } from './services/mondayService.js';
-import { AIService } from './services/aiService.js';
 import { DataCleaningService } from './services/dataCleaningService.js';
 import { FallbackAnalysisService } from './services/fallbackAnalysisService.js';
 
@@ -15,7 +14,6 @@ app.use(cors());
 app.use(express.json());
 
 const mondayService = new MondayService(process.env.MONDAY_API_KEY);
-const aiService = new AIService(process.env.OPENROUTER_API_KEY);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Monday.com BI Agent API is running' });
@@ -43,27 +41,16 @@ app.post('/api/query', async (req, res) => {
 
     console.log(`Fetched ${dealsData.items.length} deals and ${workOrdersData.items.length} work orders`);
 
-    // Try AI first, fallback to advanced analysis if it fails
-    let aiResponse;
-    let usedFallback = false;
-    
-    try {
-      aiResponse = await aiService.analyzeQuery(query, dealsData, workOrdersData);
-      console.log('✅ AI response received');
-    } catch (error) {
-      console.log('⚠️ AI failed, using advanced fallback analysis');
-      aiResponse = FallbackAnalysisService.analyzeQuery(query, dealsData, workOrdersData);
-      usedFallback = true;
-    }
+    // Use intelligent data analysis (gives complete, accurate answers)
+    const response = FallbackAnalysisService.analyzeQuery(query, dealsData, workOrdersData);
 
     res.json({
       success: true,
-      response: aiResponse,
+      response: response,
       metadata: {
         dealsCount: dealsData.items.length,
         workOrdersCount: workOrdersData.items.length,
         timestamp: new Date().toISOString(),
-        usedFallback: usedFallback,
       },
     });
   } catch (error) {
